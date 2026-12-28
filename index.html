@@ -484,7 +484,7 @@ function useProfile(id){
 const askName=(msg,old="")=>(prompt(msg,old)||"").trim().slice(0,30);
 $("profile").onchange=()=>useProfile($("profile").value);
 $("pnew").onclick=()=>{
- const name=askName("Name of the game (e.g. Petalburg Dynasty)");
+ const name=askName("Name of the game (e.g. Pokémon Emerald)");
  if(!name)return;
  const id="p"+Date.now();
  profiles.push({id,name});store("dexprofiles",JSON.stringify(profiles));useProfile(id);
