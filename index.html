@@ -136,6 +136,22 @@ header #more summary{text-align:center}
 #more div button{display:flex;align-items:center;gap:10px}
 #freset.freset{flex-direction:row}
 .line>#freset{flex-direction:row;gap:6px}
+header{position:relative}
+.types{display:flex;gap:4px}
+.types .t{margin:4px 0 0}
+.forms{align-items:center}
+.grid .types{justify-content:center}
+.forms button{white-space:nowrap;line-height:20px}
+.grid .row>div{display:flex;flex-direction:column;align-items:center;flex:1;align-self:stretch}
+.grid .forms{gap:3px}
+.grid .forms button{padding:2px 6px}
+.grid .forms.acts{margin-top:auto;padding-top:6px;flex-wrap:nowrap}
+#list.grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.forms select{font-size:13px;padding:3px 6px;max-width:100%;background:var(--bg);color:var(--fg);cursor:pointer}
+.grid .forms:not(.acts){flex-wrap:nowrap;gap:3px}
+.grid .row{border-width:2px}
+.grid .forms:not(.acts) button{font-size:11px;padding:3px 5px;white-space:nowrap}
+.grid .forms:not(.acts):has(button:nth-child(3)){flex-wrap:wrap}
 .row.got::after,.grid .row.got::after{box-sizing:border-box;border:1px solid #1a1a1a;border-radius:50%;
 box-shadow:0 2px 3px #0007,inset -2px -3px 4px #0008,inset 1px 1px 2px #fff9;
 background:radial-gradient(circle at 32% 24%,#fff 0 4%,#fff9 8%,#fff0 22%),
@@ -271,13 +287,13 @@ function inner(id){
  const f=(FORMS[id]||[]).find(x=>x[0]===picked[id]);
  const n=DATA[id-1][0],t=f?f[2]:DATA[id-1][1],pid=f?f[0]:id,key=keyOf(id),d=got[key],num=String(id).padStart(3,"0");
  const regional=(FORMS[id]||[]).filter(x=>REGIONAL.has(x[0]));
- const formButtons=regional.length?[[id,"Normal"],...regional].map(x=>`<button type="button" data-f="${x[0]}" class="${x[0]===pid?"on":""}">${x[1]}${got[x[0]]?" ✓":""}</button>`).join(""):"";
- const toggle=`<div class="forms">${formButtons}<button type="button" data-shiny class="${shinies.has(pid)?"on":""}" aria-pressed="${shinies.has(pid)}">✨ Shiny</button></div>`;
+ const formButtons=regional.length>2?`<select data-fsel aria-label="Form of ${n}">${[[id,"Normal"],...regional].map(x=>`<option value="${x[0]}" ${x[0]===pid?"selected":""}>${x[1]}${got[x[0]]?" ✓":""}</option>`).join("")}</select>`:regional.length?[[id,"Normal"],...regional].map(x=>`<button type="button" data-f="${x[0]}" class="${x[0]===pid?"on":""}">${x[1]}${got[x[0]]?" ✓":""}</button>`).join(""):"";
+ const region=`<small>${GENS.find(g=>id<=g[2])[0]}</small>${isNaN(+$("sort").value)?"":` <small class="val">${$("sort").selectedOptions[0].text.slice(6,-7)} ${statOf(pid,+$("sort").value)}</small>`}`;
+ const toggle=`${formButtons?`<div class="forms">${formButtons}</div>`:""}<div class="forms acts">${region}<button type="button" class="info" data-info>Info</button><button type="button" data-shiny class="${shinies.has(pid)?"on":""}" aria-pressed="${shinies.has(pid)}">✨ Shiny</button></div>`;
  return `<input type="checkbox" aria-label="${n}" ${viewOnly(id)?'disabled style="visibility:hidden"':d?"checked":""}>
  <img loading="lazy" alt="${n}" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${shinies.has(pid)?"shiny/":""}${pid}.png">
  <div><div class="name"><span class="num">#${num}</span><b>${n}</b></div>
- ${t.map(x=>`<span class="t" style="background:${COL[x]}">${x}</span>`).join("")}
- <small>${GENS.find(g=>id<=g[2])[0]}</small>${isNaN(+$("sort").value)?"":` <small class="val">${$("sort").selectedOptions[0].text.slice(6,-7)} ${statOf(pid,+$("sort").value)}</small>`} <button type="button" class="info" data-info>Info</button>${toggle}</div>`;
+ <div class="types">${t.map(x=>`<span class="t" style="background:${COL[x]}">${x}</span>`).join("")}</div>${toggle}</div>`;
 }
 let shown=[];
 const statOf=(pid,i)=>i<6?STATS[pid][0][i]:STATS[pid][0].reduce((a,b)=>a+b,0);
@@ -309,13 +325,19 @@ function render(){
  count();
 }
 $("list").addEventListener("change",e=>{
- const row=e.target.closest(".row"),id=+row.dataset.id,key=keyOf(id);
+ const row=e.target.closest(".row"),id=+row.dataset.id;
+ if(e.target.matches("[data-fsel]")){
+  picked[id]=+e.target.value;try{localStorage.setItem("dexpicked",JSON.stringify(picked))}catch(x){}
+  draw(row,id);return;
+ }
+ const key=keyOf(id);
  if(e.target.checked)got[key]={};else delete got[key];
  draw(row,id);count();
  save();
 });
 $("list").addEventListener("click",e=>{
  const row=e.target.closest(".row");
+ if(e.target.closest("select"))return;
  if(e.target.closest("[data-info]")){info(+row.dataset.id);return}
  if(e.target.closest("[data-shiny]")){
   const id=+row.dataset.id,pid=picked[id]||id;
